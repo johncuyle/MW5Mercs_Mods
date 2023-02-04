@@ -1,0 +1,4 @@
+[submodule "Reference"]
+	path = Reference
+	url = https://github.com/johncuyle/MW5Mercs_Reference.git
+	update = none

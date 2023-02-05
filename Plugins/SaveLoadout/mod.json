@@ -1,0 +1,16 @@
+{
+	"displayName": "SaveLoadout",
+	"version": "1.0",
+	"buildNumber": 0,
+	"description": "Allows saving and loading loadouts.",
+	"author": "John Cuyle",
+	"authorURL": "",
+	"defaultLoadOrder": 0,
+	"gameVersion": "1.1.0",
+	"manifest": [
+		"/Game/Objects/Weapons/Gauss/GaussRifle_Lvl5.uasset"
+	],
+	"steamPublishedFileId": 0,
+	"steamLastSubmittedBuildNumber": 0,
+	"steamModVisibility": "Private"
+}

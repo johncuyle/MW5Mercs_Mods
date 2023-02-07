@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "1.0",
 	"FriendlyName": "LoadDefault",
-	"Description": "Adds Load Default button to Mechlab to restore the default loadout to a 'mech.",
+	"Description": "Adds quick load of default mech loadout.",
 	"Category": "Other",
 	"CreatedBy": "John Cuyle",
 	"CreatedByURL": "",

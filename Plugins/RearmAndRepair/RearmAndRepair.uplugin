@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "1.0",
 	"FriendlyName": "RearmAndRepair",
-	"Description": "Add button to order simple repairs of armor, structure, and weapon repair for all active mechs with one click.",
+	"Description": "Adds quick repair button.",
 	"Category": "Other",
 	"CreatedBy": "John Cuyle",
 	"CreatedByURL": "",

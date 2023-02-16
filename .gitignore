@@ -49,8 +49,10 @@ SourceArt/**/*.tga
 Binaries/*
 Plugins/*/Binaries/*
 
-# Active Mod tag
+# Mod development working files
 Plugins/*/ActiveMod.txt
+Plugins/*/Intermediate/*
+Plugins/*/Saved/*
 
 # Builds
 Build/*

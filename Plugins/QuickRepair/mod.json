@@ -1,7 +1,7 @@
 {
 	"displayName": "QuickRepair",
 	"version": "1.0",
-	"buildNumber": 1,
+	"buildNumber": 4,
 	"description": "Adds quick repair button.  Button will be enabled if damage to selected 'mech consists of only armor/structure.  Activating button bypasses confirmation screen and immediately queues work order.",
 	"author": "John Cuyle",
 	"authorURL": "",

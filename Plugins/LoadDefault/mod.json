@@ -1,0 +1,16 @@
+{
+	"displayName": "LoadDefault",
+	"version": "1.0",
+	"buildNumber": 1,
+	"description": "Adds quick load of default mech loadout.",
+	"author": "John Cuyle",
+	"authorURL": "",
+	"defaultLoadOrder": 0,
+	"gameVersion": "1.1.0",
+	"manifest": [
+		"/Game/UI/FrontEnd/Mechlab/MechlabWidget.uasset"
+	],
+	"steamPublishedFileId": 0,
+	"steamLastSubmittedBuildNumber": 0,
+	"steamModVisibility": "Private"
+}

@@ -1,5 +1,5 @@
 {
-	"displayName": "SaveLoadout",
+	"displayName": "LoadSaveLoadout",
 	"version": "1.0",
 	"buildNumber": 0,
 	"description": "Allows saving and loading loadouts.",
@@ -8,7 +8,7 @@
 	"defaultLoadOrder": 0,
 	"gameVersion": "1.1.0",
 	"manifest": [
-		"/Game/Objects/Weapons/Gauss/GaussRifle_Lvl5.uasset"
+		"/Game/UI/FrontEnd/Mechlab/MechlabWidget.uasset"
 	],
 	"steamPublishedFileId": 0,
 	"steamLastSubmittedBuildNumber": 0,

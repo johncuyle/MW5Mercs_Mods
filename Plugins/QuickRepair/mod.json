@@ -1,16 +1,16 @@
 {
-   "displayName" : "QuickRepair",
-   "version" : "1.0",
-   "buildNumber" : 10,
-   "description" : "Adds quick repair button.  Button will be enabled if damage to selected 'mech consists of only armor/structure.  Activating button bypasses confirmation screen and immediately queues work order.",
-   "author" : "John Cuyle",
-   "authorURL" : "",
-   "defaultLoadOrder" : 0,
-   "gameVersion" : "1.1.0",
-   "manifest" : [
-      "/Game/UI/FrontEnd/MechManagement/MechManagementScreen.uasset"
-   ],
-   "steamPublishedFileId" : 0,
-   "steamLastSubmittedBuildNumber" : 0,
-   "steamModVisibility" : "Private"
+	"displayName": "QuickRepair",
+	"version": "1.06",
+	"buildNumber": 11,
+	"description": "Adds quick repair button.  Button will be enabled if damage to selected 'mech consists of only armor/structure.  Activating button bypasses confirmation screen and immediately queues work order.",
+	"author": "John Cuyle",
+	"authorURL": "https://www.nexusmods.com/mechwarrior5mercenaries/mods/812",
+	"defaultLoadOrder": 0,
+	"gameVersion": "1.1.0",
+	"manifest": [
+		"/Game/UI/FrontEnd/MechManagement/MechManagementScreen.uasset"
+	],
+	"steamPublishedFileId": 0,
+	"steamLastSubmittedBuildNumber": 0,
+	"steamModVisibility": "Private"
 }

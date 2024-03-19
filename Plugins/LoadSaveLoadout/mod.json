@@ -1,10 +1,10 @@
 {
 	"displayName": "LoadSaveLoadout",
-	"version": "1.2",
-	"buildNumber": 14,
+	"version": "1.36",
+	"buildNumber": 15,
 	"description": "Allows saving and loading loadouts.",
 	"author": "John Cuyle",
-	"authorURL": "",
+	"authorURL": "https://www.nexusmods.com/mechwarrior5mercenaries/mods/817",
 	"defaultLoadOrder": 0,
 	"gameVersion": "1.1.0",
 	"manifest": [

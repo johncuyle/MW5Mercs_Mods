@@ -6,7 +6,7 @@
 	"author": "John Cuyle",
 	"authorURL": "https://www.nexusmods.com/mechwarrior5mercenaries/mods/812",
 	"defaultLoadOrder": 0,
-	"gameVersion": "1.1.0",
+	"gameVersion": "1.1.1322",
 	"manifest": [
 		"/Game/UI/FrontEnd/MechManagement/MechManagementScreen.uasset"
 	],

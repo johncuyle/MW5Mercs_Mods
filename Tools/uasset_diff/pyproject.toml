@@ -1,0 +1,23 @@
+[project]
+name = "uasset-diff"
+version = "0.1.0"
+description = "Three-way Blueprint diff for porting MW5 mod overrides across game updates"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "ruff",
+]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "B",
+    "UP",
+]

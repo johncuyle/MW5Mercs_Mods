@@ -14,7 +14,8 @@ not by export name, because the editor reuses the names of deleted nodes.
 
 ## Setup
 
-1. Build [UAssetGUI](https://github.com/atenfyr/UAssetGUI) (`dotnet build UAssetGUI/UAssetGUI.csproj -c Release`; needs the .NET 10 SDK).
+1. Build [UAssetGUI](https://github.com/atenfyr/UAssetGUI)
+   (`dotnet build UAssetGUI/UAssetGUI.csproj -c Release`; needs the .NET 10 SDK).
 2. `uv sync` in this folder. There are no runtime dependencies; dev adds ruff.
 
 ## Usage
@@ -51,4 +52,4 @@ How to read `report`:
 Limitations: references to native (`/Script/...`) functions can't be checked offline, so compile in the editor to
 catch signature changes. Text-history types beyond Base / Format / StringTable raise `ParseError` (none seen so far).
 
-See `../../docs/DLC9_port_recipe.md` for a worked example (DLC6 to DLC9).
+See `.task/` (DLC6 to DLC9 port plan) for a worked example.

@@ -4,12 +4,14 @@ return args switch
 {
     ["verify", .. var paths] => VerifyCommand(paths),
     ["diff", var b, var m] => DiffCommand(b, m),
+    ["port", var b, var m, var n, var o] => PortCommand(b, m, n, o),
+    ["keys", var a] => KeysCommand(a),
     _ => Usage(),
 };
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: modport verify <file-or-dir>... | diff <base> <mod>");
+    Console.Error.WriteLine("usage: modport verify <file-or-dir>... | diff <base> <mod> | port <base> <mod> <newbase> <out>");
     return 2;
 }
 
@@ -47,15 +49,25 @@ static int VerifyCommand(string[] paths)
 
 static int DiffCommand(string basePath, string modPath)
 {
-    var d = Diff.Of(Load(basePath), Load(modPath));
+    var baseModel = Load(basePath);
+    var modModel = Load(modPath);
+    var d = Diff.Of(baseModel, modModel);
+    string Sig(Model m, string k)
+    {
+        var e = m.Objects[k];
+        string P(string n) => e.Data.FirstOrDefault(x => x.Name.ToString() == n)?.ToString() ?? "0";
+        var outer = Refs.Path(m.Asset, e.OuterIndex);
+        return $"{e.GetExportClassType()} in {outer} @({P("NodePosX")},{P("NodePosY")}) {e.ObjectName}";
+    }
     Console.WriteLine($"added {d.Added.Count}, removed {d.Removed.Count}, changed {d.Changed.Count}, wires +{d.WiresAdded.Count} -{d.WiresRemoved.Count}");
+    var sig = Environment.GetEnvironmentVariable("MODPORT_SIG") is "1";
     foreach (var k in d.Added)
     {
-        Console.WriteLine($"+ {k}");
+        Console.WriteLine(sig ? $"+ {Sig(modModel, k)}" : $"+ {k}");
     }
     foreach (var k in d.Removed)
     {
-        Console.WriteLine($"- {k}");
+        Console.WriteLine(sig ? $"- {Sig(baseModel, k)}" : $"- {k}");
     }
     foreach (var c in d.Changed)
     {
@@ -78,3 +90,42 @@ static int DiffCommand(string basePath, string modPath)
 }
 
 static Model Load(string path) => new(new UAssetAPI.UAsset(path, UAssetAPI.UnrealTypes.EngineVersion.VER_UE4_26));
+
+static int PortCommand(string basePath, string modPath, string newBasePath, string outPath)
+{
+    var baseline = Load(basePath);
+    var diff = Diff.Of(baseline, Load(modPath));
+    var target = Load(newBasePath);
+    var r = Apply.Run(diff, baseline, Load(modPath), target);
+    foreach (var c in r.Conflicts)
+    {
+        Console.WriteLine($"CONFLICT {c}");
+    }
+    foreach (var p in r.Problems.Distinct())
+    {
+        Console.WriteLine($"REVIEW {p}");
+    }
+    var broken = Verify.Consistency(target.Asset);
+    foreach (var c in broken.Take(20))
+    {
+        Console.WriteLine($"INCONSISTENT {c}");
+    }
+    if (broken.Count > 0)
+    {
+        Console.WriteLine($"not written: {broken.Count} inconsistencies");
+        return 2;
+    }
+    target.Asset.Write(outPath);
+    Console.WriteLine($"wrote {outPath}: {r.Conflicts.Count} conflicts, {r.Problems.Count} to review");
+    return r.Conflicts.Count + r.Problems.Count == 0 ? 0 : 1;
+}
+
+static int KeysCommand(string path)
+{
+    var m = Load(path);
+    foreach (var (index, key) in m.Keys.OrderBy(kv => kv.Key))
+    {
+        Console.WriteLine($"{index}\t{m.Objects[key].GetExportClassType()}\t{key}");
+    }
+    return 0;
+}

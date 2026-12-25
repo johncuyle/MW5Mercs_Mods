@@ -35,4 +35,46 @@ public static class Verify
         }
         return new Result(path, nodes.Count, failures);
     }
+
+    /// <summary>
+    /// Every name bound to <paramref name="asset"/> with a valid index, every reference in range. Run after editing an
+    /// asset in memory and before writing it: a stray donor name or index serializes silently into garbage.
+    /// </summary>
+    public static List<string> Consistency(UAsset asset)
+    {
+        var problems = new List<string>();
+        var names = asset.GetNameMapIndexList().Count;
+        for (var i = 0; i < asset.Exports.Count; i++)
+        {
+            var e = asset.Exports[i];
+            var where = $"[{i + 1}] {e.ObjectName}";
+            new Walker(
+                x =>
+                {
+                    if (x.Index > asset.Exports.Count || -x.Index > asset.Imports.Count)
+                    {
+                        problems.Add($"{where}: reference {x.Index} out of range");
+                    }
+                },
+                n =>
+                {
+                    if (!n.IsDummy && !ReferenceEquals(n.Asset, asset))
+                    {
+                        problems.Add($"{where}: name '{n}' bound to another asset");
+                    }
+                    else if (!n.IsDummy)
+                    {
+                        try
+                        {
+                            _ = n.Value?.Value;
+                        }
+                        catch (ArgumentOutOfRangeException)
+                        {
+                            problems.Add($"{where}: name index out of range ({names} names)");
+                        }
+                    }
+                }).Walk(e);
+        }
+        return problems;
+    }
 }

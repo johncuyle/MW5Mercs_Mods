@@ -9,7 +9,7 @@ namespace ModPort;
 
 /// <summary>
 /// Visits every <see cref="FPackageIndex"/> and <see cref="FName"/> reachable from an object (an export, a property
-/// tree, decoded pins) by reflecting over UAssetAPI's public fields and properties. Each instance is visited once,
+/// tree, decoded pins) by reflecting over the fields of UAssetAPI and ModPort types. Each instance is visited once,
 /// so the callbacks may rewrite it in place: both types are mutable classes in UAssetAPI.
 /// </summary>
 public sealed class Walker(Action<FPackageIndex> onIndex, Action<FName> onName)
@@ -72,8 +72,9 @@ public sealed class Walker(Action<FPackageIndex> onIndex, Action<FName> onName)
     }
 
     /// <summary>
-    /// Public instance fields, plus the backing fields of auto-properties (record members included) declared anywhere
-    /// in the type hierarchy. Computed properties are skipped: they derive from fields that are walked anyway.
+    /// Every instance field, public or not, declared anywhere in the type hierarchy. UAssetAPI keeps property values
+    /// in a protected field (<c>PropertyData._rawValue</c>) behind a computed property, so public members alone miss
+    /// them.
     /// </summary>
     private static MemberInfo[] MembersOf(Type t)
     {
@@ -81,16 +82,13 @@ public sealed class Walker(Action<FPackageIndex> onIndex, Action<FName> onName)
         {
             if (!Members.TryGetValue(t, out var members))
             {
-                const BindingFlags declared = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+                const BindingFlags declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
                 var hierarchy = new List<Type>();
                 for (var b = t; b is not null && b != typeof(object); b = b.BaseType)
                 {
                     hierarchy.Add(b);
                 }
-                members = Members[t] = [
-                    .. t.GetFields(BindingFlags.Instance | BindingFlags.Public),
-                    .. hierarchy.SelectMany(b => b.GetFields(declared)).Where(f => f.Name.EndsWith(">k__BackingField")),
-                ];
+                members = Members[t] = [.. hierarchy.SelectMany(b => b.GetFields(declared))];
             }
             return members;
         }

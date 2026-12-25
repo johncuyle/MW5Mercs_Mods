@@ -86,7 +86,7 @@ public sealed record Diff(
             .ToDictionary(g => g.Key, g => Strip(Dump.Of(model, g.First())));
 
     /// <summary>Drop nested properties named in <see cref="Noise"/> (e.g. MemberGuid inside a MemberReference).</summary>
-    private static string Strip(string json)
+    public static string Strip(string json)
     {
         var token = Newtonsoft.Json.Linq.JToken.Parse(json);
         foreach (var o in (token is Newtonsoft.Json.Linq.JContainer c ? c.DescendantsAndSelf() : [token]).OfType<Newtonsoft.Json.Linq.JObject>().ToList())

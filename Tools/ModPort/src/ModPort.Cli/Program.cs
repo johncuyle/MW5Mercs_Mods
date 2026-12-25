@@ -6,12 +6,13 @@ return args switch
     ["diff", var b, var m] => DiffCommand(b, m),
     ["port", var b, var m, var n, var o] => PortCommand(b, m, n, o),
     ["keys", var a] => KeysCommand(a),
+    ["retarget", var i, var o, .. var moves] when moves.Length > 0 => RetargetCommand(i, o, moves),
     _ => Usage(),
 };
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: modport verify <file-or-dir>... | diff <base> <mod> | port <base> <mod> <newbase> <out>");
+    Console.Error.WriteLine("usage: modport verify <file-or-dir>... | diff <base> <mod> | port <base> <mod> <newbase> <out> | retarget <in> <out> <widget>=<panel>[@<after>]...");
     return 2;
 }
 
@@ -127,5 +128,25 @@ static int KeysCommand(string path)
     {
         Console.WriteLine($"{index}\t{m.Objects[key].GetExportClassType()}\t{key}");
     }
+    return 0;
+}
+
+static int RetargetCommand(string inPath, string outPath, string[] moves)
+{
+    var model = Load(inPath);
+    foreach (var move in moves)
+    {
+        var (widget, rest) = move.Split('=', 2) is [var w, var r] ? (w, r) : throw new ArgumentException($"expected <widget>=<panel>[@<after>]: {move}");
+        var (panel, after) = rest.Split('@', 2) is [var p, var a] ? (p, a) : (rest, null);
+        Retarget.Widget(model, widget, panel, after);
+        Console.WriteLine($"moved {widget} to {panel}{(after is null ? "" : $" after {after}")}");
+    }
+    var broken = Verify.Consistency(model.Asset);
+    if (broken.Count > 0)
+    {
+        broken.Take(20).ToList().ForEach(c => Console.WriteLine($"INCONSISTENT {c}"));
+        return 2;
+    }
+    model.Asset.Write(outPath);
     return 0;
 }

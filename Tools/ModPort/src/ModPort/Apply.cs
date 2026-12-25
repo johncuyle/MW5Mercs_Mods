@@ -1,6 +1,7 @@
 using ModPort.EdGraph;
 using UAssetAPI.ExportTypes;
 using UAssetAPI.PropertyTypes.Objects;
+using UAssetAPI.PropertyTypes.Structs;
 using UAssetAPI.UnrealTypes;
 
 namespace ModPort;
@@ -108,7 +109,7 @@ public sealed class Apply
             }
             var tkeys = tp.Value.Cast<ObjectPropertyData>().Select(x => TargetRef(x.Value)).ToList();
             var merged = MergeRefs([.. dkeys.Where(k => !set.Contains(k))], dkeys, tkeys);
-            tp.Value = [.. merged.Select((k, i) => new ObjectPropertyData(new FName(target.Asset, i.ToString())) { Value = new FPackageIndex(keys[k]) })];
+            tp.Value = [.. merged.Select((k, i) => new ObjectPropertyData(FName.DefineDummy(target.Asset, i.ToString(), int.MinValue)) { Value = new FPackageIndex(keys[k]) })];
         }
     }
 
@@ -173,12 +174,18 @@ public sealed class Apply
                     conflicts.Add($"{key}.{name}: element {r} doesn't resolve in the new base");
                     continue;
                 }
-                values.Add(new ObjectPropertyData(new FName(target.Asset, values.Count.ToString())) { Value = new FPackageIndex(index) });
+                values.Add(new ObjectPropertyData(FName.DefineDummy(target.Asset, values.Count.ToString(), int.MinValue)) { Value = new FPackageIndex(index) });
             }
             da.Value = []; // translate the header only: old elements may name objects the new base deleted
             t.Translate(da);
             da.Value = [.. values];
             Replace(te, tp, da);
+            return;
+        }
+        if (dp is ArrayPropertyData { Value: var sv } ds && sv.Length > 0 && sv.All(x => x is StructPropertyData sp && ElementKey(sp) is not null)
+            && bp is ArrayPropertyData bs && tp is ArrayPropertyData ts)
+        {
+            MergeKeyed(key, name, bs, ds, ts, baseline, donor, target, t, conflicts);
             return;
         }
         var baseDump = bp is null ? "" : Diff.Strip(Dump.Of(baseline, bp));
@@ -203,6 +210,81 @@ public sealed class Apply
         }
         t.Translate(dp);
         Replace(te, tp, dp);
+    }
+
+    /// <summary>A struct array element's identity: its first Guid member (a variable's VarGuid).</summary>
+    private static Guid? ElementKey(StructPropertyData s) =>
+        s.Value.OfType<StructPropertyData>().FirstOrDefault(p => p.StructType?.ToString() == "Guid")?.Value.OfType<GuidPropertyData>().FirstOrDefault()?.Value;
+
+    /// <summary>
+    /// Three-way merge of a struct array keyed by <see cref="ElementKey"/> (<c>NewVariables</c>): the new base's
+    /// elements, minus what the mod removed, with what the mod changed or added. An element both changed is a conflict
+    /// and keeps the new base's value.
+    /// </summary>
+    private static void MergeKeyed(
+        string key,
+        string name,
+        ArrayPropertyData b,
+        ArrayPropertyData d,
+        ArrayPropertyData tArray,
+        Model baseline,
+        Model donor,
+        Model target,
+        Transplant t,
+        List<string> conflicts)
+    {
+        static Dictionary<Guid, (StructPropertyData El, string Dump)> Map(Model m, ArrayPropertyData a) =>
+            a.Value.Cast<StructPropertyData>().ToDictionary(e => ElementKey(e)!.Value, e => (e, Diff.Strip(Dump.Of(m, e))));
+        var bm = Map(baseline, b);
+        var dm = Map(donor, d);
+        var tm = Map(target, tArray);
+        string Label(Guid g, StructPropertyData e) => $"{key}.{name}[{e.Value.FirstOrDefault()?.ToString() ?? g.ToString()}]";
+        var result = new List<(Guid Key, PropertyData El)>();
+        foreach (var (g, (te, tdump)) in tm.Select(kv => (kv.Key, kv.Value)))
+        {
+            var inBase = bm.TryGetValue(g, out var be);
+            var inMod = dm.TryGetValue(g, out var de);
+            if (inBase && !inMod)
+            {
+                if (tdump != be.Dump)
+                {
+                    conflicts.Add($"{Label(g, te)}: removed by the mod, changed by the new base; kept");
+                    result.Add((g, te));
+                }
+                continue;
+            }
+            if (inBase && inMod && de.Dump != be.Dump && tdump != de.Dump)
+            {
+                if (tdump != be.Dump)
+                {
+                    conflicts.Add($"{Label(g, te)}: changed by both the mod and the new base; kept the new base's value");
+                    result.Add((g, te));
+                    continue;
+                }
+                t.Translate(de.El);
+                result.Add((g, de.El));
+                continue;
+            }
+            if (!inBase && inMod && tdump != de.Dump)
+            {
+                conflicts.Add($"{Label(g, te)}: added by both the mod and the new base, differently; kept the new base's");
+            }
+            result.Add((g, te));
+        }
+        var order = d.Value.Cast<StructPropertyData>().Select(e => ElementKey(e)!.Value).ToList();
+        for (var i = 0; i < order.Count; i++)
+        {
+            var g = order[i];
+            if (bm.ContainsKey(g) || tm.ContainsKey(g))
+            {
+                continue;
+            }
+            var el = dm[g].El;
+            t.Translate(el);
+            var after = order.Take(i).LastOrDefault(x => result.Any(r => r.Key == x));
+            result.Insert(after == default ? result.Count : result.FindIndex(r => r.Key == after) + 1, (g, el));
+        }
+        tArray.Value = [.. result.Select(r => r.El)];
     }
 
     private static void Replace(NormalExport e, PropertyData? old, PropertyData value)

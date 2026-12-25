@@ -46,6 +46,24 @@ public static class PinCodec
         return ms.ToArray();
     }
 
+    /// <summary>A natively serialized FEdGraphPinType struct property (UAssetAPI keeps it as raw bytes).</summary>
+    public static PinType ReadPinType(byte[] raw, UAsset asset, Versions v)
+    {
+        using var r = new AssetBinaryReader(new MemoryStream(raw), asset);
+        var t = ReadPinType(r, v);
+        return r.BaseStream.Position == raw.Length ? t : throw new FormatException($"{raw.Length - r.BaseStream.Position} bytes left after pin type");
+    }
+
+    public static byte[] WritePinType(PinType t, UAsset asset, Versions v)
+    {
+        using var ms = new MemoryStream();
+        using (var w = new AssetBinaryWriter(ms, asset))
+        {
+            WritePinType(w, t, v);
+        }
+        return ms.ToArray();
+    }
+
     private static bool ReadBool(AssetBinaryReader r)
     {
         var v = r.ReadUInt32();
@@ -121,7 +139,7 @@ public static class PinCodec
         }
     }
 
-    private static PinType ReadPinType(AssetBinaryReader r, Versions v)
+    public static PinType ReadPinType(AssetBinaryReader r, Versions v)
     {
         var category = Label.Read(r, v);
         var subCategory = Label.Read(r, v);
@@ -140,7 +158,7 @@ public static class PinCodec
             IsUObjectWrapper: v.UObjectWrapper && ReadBool(r));
     }
 
-    private static void WritePinType(AssetBinaryWriter w, PinType t, Versions v)
+    public static void WritePinType(AssetBinaryWriter w, PinType t, Versions v)
     {
         t.Category.Write(w, v);
         t.SubCategory.Write(w, v);

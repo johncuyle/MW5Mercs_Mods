@@ -3,12 +3,13 @@ using ModPort;
 return args switch
 {
     ["verify", .. var paths] => VerifyCommand(paths),
+    ["diff", var b, var m] => DiffCommand(b, m),
     _ => Usage(),
 };
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: modport verify <file-or-dir>...");
+    Console.Error.WriteLine("usage: modport verify <file-or-dir>... | diff <base> <mod>");
     return 2;
 }
 
@@ -43,3 +44,37 @@ static int VerifyCommand(string[] paths)
     Console.WriteLine($"{assets} assets, {nodes} graph nodes, {failed} failed");
     return failed == 0 ? 0 : 1;
 }
+
+static int DiffCommand(string basePath, string modPath)
+{
+    var d = Diff.Of(Load(basePath), Load(modPath));
+    Console.WriteLine($"added {d.Added.Count}, removed {d.Removed.Count}, changed {d.Changed.Count}, wires +{d.WiresAdded.Count} -{d.WiresRemoved.Count}");
+    foreach (var k in d.Added)
+    {
+        Console.WriteLine($"+ {k}");
+    }
+    foreach (var k in d.Removed)
+    {
+        Console.WriteLine($"- {k}");
+    }
+    foreach (var c in d.Changed)
+    {
+        Console.WriteLine($"~ {c.Key} {c.Member}");
+        if (Environment.GetEnvironmentVariable("MODPORT_VERBOSE") is "1")
+        {
+            Console.WriteLine($"    base: {c.Base}");
+            Console.WriteLine($"    mod:  {c.Mod}");
+        }
+    }
+    foreach (var w in d.WiresAdded)
+    {
+        Console.WriteLine($"w+ {w}");
+    }
+    foreach (var w in d.WiresRemoved)
+    {
+        Console.WriteLine($"w- {w}");
+    }
+    return 0;
+}
+
+static Model Load(string path) => new(new UAssetAPI.UAsset(path, UAssetAPI.UnrealTypes.EngineVersion.VER_UE4_26));

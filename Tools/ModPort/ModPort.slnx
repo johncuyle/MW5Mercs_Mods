@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/extern/" />
+  <Folder Name="/extern/UAssetAPI/">
+    <Project Path="extern/UAssetAPI/UAssetAPI/UAssetAPI.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/ModPort.Cli/ModPort.Cli.csproj" />
+    <Project Path="src/ModPort/ModPort.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ModPort.Tests/ModPort.Tests.csproj" />
+  </Folder>
+</Solution>

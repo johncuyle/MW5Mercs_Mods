@@ -1,3 +1,6 @@
+[submodule "Tools/ModPort/extern/UAssetAPI"]
+	path = Tools/ModPort/extern/UAssetAPI
+	url = https://github.com/atenfyr/UAssetAPI.git
 [submodule "Reference"]
 	path = Reference
 	url = https://github.com/johncuyle/MW5Mercs_Reference.git

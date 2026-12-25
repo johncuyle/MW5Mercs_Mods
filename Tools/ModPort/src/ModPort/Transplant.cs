@@ -73,11 +73,53 @@ public sealed class Transplant
             Context = donor.Keys.TryGetValue(from, out var k) ? k : Refs.Path(donor.Asset, new FPackageIndex(from));
             Translate(e);
             e.Asset = target.Asset;
+            Uniquify(e);
             if (target.Asset.Exports.Count != to - 1)
             {
                 throw new InvalidOperationException($"export slot {to} out of order");
             }
             target.Asset.Exports.Add(e);
+        }
+    }
+
+    /// <summary>Moved objects renamed because the new base already has an object of that name in the same outer.</summary>
+    public List<string> Renamed { get; } = [];
+
+    /// <summary>
+    /// The engine finds an export by outer and name, so two siblings with one name leave the second unloaded (an
+    /// <c>RF_NeedLoad</c> assertion when the package's linker detaches). The editor names nodes and slots from a
+    /// per-class counter, so a mod's <c>K2Node_CreateWidget_3</c> can meet the new base's: give it the next free number.
+    /// </summary>
+    private void Uniquify(Export e)
+    {
+        var siblings = target.Asset.Exports.Where(x => x.OuterIndex.Index == e.OuterIndex.Index).Select(x => x.ObjectName).ToList();
+        static bool Same(FName a, FName b) => a.Number == b.Number && string.Equals(a.Value.Value, b.Value.Value, StringComparison.OrdinalIgnoreCase);
+        if (!siblings.Any(x => Same(x, e.ObjectName)))
+        {
+            return;
+        }
+        var stem = e.ObjectName.Value.Value;
+        var number = siblings.Where(x => string.Equals(x.Value.Value, stem, StringComparison.OrdinalIgnoreCase)).Max(x => x.Number) + 1;
+        var old = e.ObjectName.ToString();
+        e.ObjectName = new FName(target.Asset, stem, number);
+        Renamed.Add($"{Context}: {old} -> {e.ObjectName}");
+    }
+
+    /// <summary>
+    /// The asset registry's dependency data holds one bit per import (used in game); the editor rejects the package's
+    /// registry data when the count doesn't match the import table. New imports are marked used, the safe choice;
+    /// the editor recomputes the bits when it saves.
+    /// </summary>
+    public void SyncImportBits()
+    {
+        if (target.Asset.ImportBits is { } bits && bits.Length < target.Asset.Imports.Count)
+        {
+            var old = bits.Length;
+            bits.Length = target.Asset.Imports.Count;
+            for (var i = old; i < bits.Length; i++)
+            {
+                bits[i] = true;
+            }
         }
     }
 

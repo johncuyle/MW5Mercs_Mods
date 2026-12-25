@@ -44,6 +44,14 @@ public static class Verify
     {
         var problems = new List<string>();
         var names = asset.GetNameMapIndexList().Count;
+        if (asset.ImportBits is { } bits && bits.Length != asset.Imports.Count)
+        {
+            problems.Add($"asset registry: {bits.Length} import bits for {asset.Imports.Count} imports");
+        }
+        foreach (var g in asset.Exports.GroupBy(e => (e.OuterIndex.Index, Name: e.ObjectName.ToString().ToUpperInvariant())).Where(g => g.Count() > 1))
+        {
+            problems.Add($"{g.Count()} exports named {g.First().ObjectName} in outer {g.Key.Index}");
+        }
         for (var i = 0; i < asset.Exports.Count; i++)
         {
             var e = asset.Exports[i];

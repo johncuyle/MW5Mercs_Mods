@@ -87,6 +87,7 @@ public sealed class Apply
         Relink(t.Restored, containers, target, targetKeys, conflicts);
 
         RebuildWires(diff, t.Moved.Values.ToHashSet(), target, targetKeys, renames, sequences, conflicts);
+        t.SyncImportBits();
         return new Result(
             conflicts,
             [
@@ -94,6 +95,7 @@ public sealed class Apply
                     $"sequence {p.Key}: the new base changed its outputs too; merged order: {string.Join(", ", p.Merged)}"),
                 .. t.Problems,
                 .. t.Restored.Zip(t.RestoredFrom, (k, from) => $"restored {k}: deleted from the new base, used by the mod ({from})"),
+                .. t.Renamed.Where(r => !r.StartsWith("node:")).Select(r => $"renamed {r}: the new base has an object of that name"),
                 .. renames.Select(r => $"renamed pin {r.Key.Node}:{r.Key.Pin} to {r.Value}: the new base added a pin of that name"),
             ]);
     }

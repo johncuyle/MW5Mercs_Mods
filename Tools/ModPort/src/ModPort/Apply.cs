@@ -36,6 +36,16 @@ public sealed class Apply
         var pinChanges = diff.Changed.Where(c => c.Member.StartsWith("pin:")).GroupBy(c => c.Key).ToList();
 
         var containers = Containers(donor);
+        var sequences = Sequences.Of(baseline, donor, target);
+        var sequenceKeys = sequences.Select(p => p.Key).ToHashSet();
+        bool SequenceOutput(string node, string pin, bool output) =>
+            output && sequenceKeys.Contains(node) && pin.StartsWith("then_");
+        pinChanges = [
+            .. diff.Changed
+                .Where(c => c.Member.StartsWith("pin:"))
+                .Where(c => !SequenceOutput(c.Key, c.Member["pin:".Length..c.Member.LastIndexOf('.')].TrimEnd('>'), c.Member.Contains(">.")))
+                .GroupBy(c => c.Key),
+        ];
         t.Move();
 
         foreach (var group in propertyChanges)
@@ -76,10 +86,12 @@ public sealed class Apply
         }
         Relink(t.Restored, containers, target, targetKeys, conflicts);
 
-        RebuildWires(diff, t.Moved.Values.ToHashSet(), target, targetKeys, renames, conflicts);
+        RebuildWires(diff, t.Moved.Values.ToHashSet(), target, targetKeys, renames, sequences, conflicts);
         return new Result(
             conflicts,
             [
+                .. sequences.Where(p => !p.Target.SequenceEqual(p.Base)).Select(p =>
+                    $"sequence {p.Key}: the new base changed its outputs too; merged order: {string.Join(", ", p.Merged)}"),
                 .. t.Problems,
                 .. t.Restored.Zip(t.RestoredFrom, (k, from) => $"restored {k}: deleted from the new base, used by the mod ({from})"),
                 .. renames.Select(r => $"renamed pin {r.Key.Node}:{r.Key.Pin} to {r.Value}: the new base added a pin of that name"),
@@ -402,8 +414,12 @@ public sealed class Apply
         Model target,
         Dictionary<string, int> keys,
         Dictionary<Diff.PinKey, string> renames,
+        List<Sequences.Plan> sequences,
         List<string> conflicts)
     {
+        var sequenceKeys = sequences.Select(p => p.Key).ToHashSet();
+        bool SequenceWire(Diff.Wire w) =>
+            new[] { w.A, w.B }.Any(k => k.Output && sequenceKeys.Contains(k.Node) && k.Pin.StartsWith("then_"));
         var cache = new Dictionary<int, NodePins>();
         NodePins Pins(int index) => cache.TryGetValue(index, out var p) ? p
             : cache[index] = PinCodec.Read(((NormalExport)target.Asset.Exports[index - 1]).Extras, target.Asset, target.Versions);
@@ -427,7 +443,7 @@ public sealed class Apply
             var np = Pins(node);
             cache[node] = np with { Pins = np.Pins!.Select(p => p is not null && p.Id == pinId ? p with { Links = f(p.Links) } : p).ToList() };
         }
-        foreach (var w in diff.WiresRemoved)
+        foreach (var w in diff.WiresRemoved.Where(w => !SequenceWire(w)))
         {
             if (Resolve(w.A) is { } a && Resolve(w.B) is { } b)
             {
@@ -435,7 +451,7 @@ public sealed class Apply
                 Edit(b.Node, b.Pin.Id, l => [.. l.Where(r => !(r?.Owner.Index == a.Node && r.Id == a.Pin.Id))]);
             }
         }
-        foreach (var w in diff.WiresAdded)
+        foreach (var w in diff.WiresAdded.Where(w => !SequenceWire(w)))
         {
             if (Resolve(w.A) is not { } a || Resolve(w.B) is not { } b)
             {
@@ -444,6 +460,67 @@ public sealed class Apply
             }
             Edit(a.Node, a.Pin.Id, l => l.Any(r => r?.Owner.Index == b.Node && r.Id == b.Pin.Id) ? l : [.. l, new PinRef(new FPackageIndex(b.Node), b.Pin.Id)]);
             Edit(b.Node, b.Pin.Id, l => l.Any(r => r?.Owner.Index == a.Node && r.Id == a.Pin.Id) ? l : [.. l, new PinRef(new FPackageIndex(a.Node), a.Pin.Id)]);
+        }
+        (int Node, Pin Pin)? Input(string endpoint)
+        {
+            var cut = endpoint.LastIndexOf(':');
+            if (endpoint.StartsWith("(unlinked") || cut < 0 || !keys.TryGetValue(endpoint[..cut], out var index))
+            {
+                return null;
+            }
+            var pin = Pins(index).Pins?.OfType<Pin>().FirstOrDefault(p => p.Name.Value == endpoint[(cut + 1)..] && !p.IsOutput);
+            return pin is null ? null : (index, pin);
+        }
+        foreach (var plan in sequences)
+        {
+            var s = keys[plan.Key];
+            var list = Pins(s).Pins!.ToList();
+            var outputs = list.OfType<Pin>().Where(Sequences.IsOutput).OrderBy(Sequences.Number).ToList();
+            var byTarget = outputs.Zip(plan.Target).GroupBy(x => x.Second).ToDictionary(g => g.Key, g => g.First().First);
+            var insertAt = list.FindIndex(p => p is not null && Sequences.IsOutput(p));
+            list.RemoveAll(p => p is not null && Sequences.IsOutput(p));
+            var template = outputs[0];
+            var rebuilt = new List<Pin?>();
+            foreach (var (endpoint, i) in plan.Merged.Select((e, i) => (e, i)))
+            {
+                var name = new Label(template.Name.Name is null ? null : new FName(target.Asset, $"then_{i}"), template.Name.Legacy is null ? null : new FString($"then_{i}"));
+                if (byTarget.TryGetValue(endpoint, out var kept))
+                {
+                    rebuilt.Add(kept with { Name = name });
+                    continue;
+                }
+                var id = Guid.NewGuid();
+                var added = template with
+                {
+                    Id = id,
+                    RefId = id,
+                    Name = name,
+                    Links = [],
+                    PersistentGuid = template.PersistentGuid == Guid.Empty ? Guid.Empty : Guid.NewGuid(),
+                };
+                if (!endpoint.StartsWith("(unlinked"))
+                {
+                    if (Input(endpoint) is { } to)
+                    {
+                        added = added with { Links = [new PinRef(new FPackageIndex(to.Node), to.Pin.Id)] };
+                        Edit(to.Node, to.Pin.Id, l => [.. l, new PinRef(new FPackageIndex(s), id)]);
+                    }
+                    else
+                    {
+                        conflicts.Add($"sequence {plan.Key}: output target {endpoint} doesn't resolve in the new base");
+                    }
+                }
+                rebuilt.Add(added);
+            }
+            foreach (var (pin, endpoint) in outputs.Zip(plan.Target).Where(x => !plan.Merged.Contains(x.Second)))
+            {
+                if (Input(endpoint) is { } to)
+                {
+                    Edit(to.Node, to.Pin.Id, l => [.. l.Where(r => !(r?.Owner.Index == s && r.Id == pin.Id))]);
+                }
+            }
+            list.InsertRange(insertAt < 0 ? list.Count : insertAt, rebuilt);
+            cache[s] = Pins(s) with { Pins = list };
         }
         foreach (var (index, np) in cache)
         {

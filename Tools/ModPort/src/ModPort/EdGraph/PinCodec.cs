@@ -19,7 +19,47 @@ public static class PinCodec
         }
         using var r = new AssetBinaryReader(new MemoryStream(extras), asset);
         var pins = Enumerable.Range(0, r.ReadInt32()).Select(_ => ReadOwnedPin(r, v)).ToList();
-        return new NodePins(pins, r.ReadBytes((int)(extras.Length - r.BaseStream.Position)));
+        var trailing = r.ReadBytes((int)(extras.Length - r.BaseStream.Position));
+        return ReadUserPins(trailing, asset, v) is { } user ? new NodePins(pins, [], user) : new NodePins(pins, trailing);
+    }
+
+    /// <summary>
+    /// K2Node_EditablePinBase::Serialize appends <c>TArray&lt;FUserPinInfo&gt;</c>: per pin its name, type, desired
+    /// direction and default value. Null unless the bytes are exactly that (other subclasses append other data).
+    /// Checked against the 4.26 corpus: every node with trailing bytes is an EditablePinBase and decodes exactly.
+    /// </summary>
+    private static List<UserPin>? ReadUserPins(byte[] trailing, UAsset asset, Versions v)
+    {
+        if (trailing.Length < 4)
+        {
+            return null;
+        }
+        try
+        {
+            using var r = new AssetBinaryReader(new MemoryStream(trailing), asset);
+            var count = r.ReadInt32();
+            if (count < 0 || count > trailing.Length)
+            {
+                return null;
+            }
+            var user = new List<UserPin>(count);
+            for (var i = 0; i < count; i++)
+            {
+                var name = Label.Read(r, v);
+                var type = ReadPinType(r, v);
+                var direction = r.ReadByte();
+                if (direction > 1)
+                {
+                    return null;
+                }
+                user.Add(new UserPin(name, type, direction, r.ReadFString()));
+            }
+            return r.BaseStream.Position == trailing.Length ? user : null;
+        }
+        catch (Exception ex) when (ex is FormatException or EndOfStreamException or ArgumentException or IOException)
+        {
+            return null;
+        }
     }
 
     public static byte[] Write(NodePins node, UAsset asset) => Write(node, asset, Versions.Of(asset));
@@ -39,6 +79,17 @@ public static class PinCodec
                 foreach (var p in node.Pins)
                 {
                     WriteOwnedPin(w, p, v);
+                }
+            }
+            if (node.User is not null)
+            {
+                w.Write(node.User.Count);
+                foreach (var u in node.User)
+                {
+                    u.Name.Write(w, v);
+                    WritePinType(w, u.Type, v);
+                    w.Write(u.Direction);
+                    w.Write(u.Default);
                 }
             }
             w.Write(node.Trailing);

@@ -40,6 +40,23 @@ public static class Verify
     /// Every name bound to <paramref name="asset"/> with a valid index, every reference in range. Run after editing an
     /// asset in memory and before writing it: a stray donor name or index serializes silently into garbage.
     /// </summary>
+    /// <summary>Mirrors UAssetAPI's Import reader: editor assets since VER_UE4_NON_OUTER_PACKAGE_IMPORT store it.</summary>
+    private static bool PackageNameSerialized(UAsset asset) =>
+        asset.ObjectVersion >= ObjectVersion.VER_UE4_NON_OUTER_PACKAGE_IMPORT && !asset.IsFilterEditorOnly;
+
+    private static bool Resolves(FName name)
+    {
+        try
+        {
+            _ = name.Value?.Value;
+            return true;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return false;
+        }
+    }
+
     public static List<string> Consistency(UAsset asset)
     {
         var problems = new List<string>();
@@ -47,6 +64,17 @@ public static class Verify
         if (asset.ImportBits is { } bits && bits.Length != asset.Imports.Count)
         {
             problems.Add($"asset registry: {bits.Length} import bits for {asset.Imports.Count} imports");
+        }
+        for (var i = 0; i < asset.Imports.Count; i++)
+        {
+            var im = asset.Imports[i];
+            var bad = new[] { im.ClassPackage, im.ClassName, im.ObjectName, im.PackageName }
+                .Where(n => n is not null && (n.Asset != asset || !Resolves(n)))
+                .Concat(PackageNameSerialized(asset) && im.PackageName is null ? [null] : Array.Empty<FName?>());
+            if (bad.Any())
+            {
+                problems.Add($"import [{-(i + 1)}] {im.ObjectName}: name not bound to the asset, or PackageName missing");
+            }
         }
         foreach (var g in asset.Exports.GroupBy(e => (e.OuterIndex.Index, Name: e.ObjectName.ToString().ToUpperInvariant())).Where(g => g.Count() > 1))
         {

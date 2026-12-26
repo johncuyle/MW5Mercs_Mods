@@ -208,12 +208,17 @@ public sealed class Transplant
                 return -(i + 1);
             }
         }
+        // The FName constructor leaves PackageName null, which serializes as name-map entry 0: an editor asset then
+        // imports the object from whatever package that entry names.
         t.Imports.Add(new Import(
             Names.Rebind(d.ClassPackage, t),
             Names.Rebind(d.ClassName, t),
             new FPackageIndex(outer),
             Names.Rebind(d.ObjectName, t),
-            d.bImportOptional));
+            d.bImportOptional)
+        {
+            PackageName = d.PackageName is null ? null : Names.Rebind(d.PackageName, t),
+        });
         return -t.Imports.Count;
     }
 

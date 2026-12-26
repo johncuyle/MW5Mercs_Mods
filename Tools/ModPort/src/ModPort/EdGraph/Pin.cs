@@ -59,8 +59,16 @@ public sealed record Pin(
 }
 
 /// <summary>
-/// The pin array at the head of a graph node's serialized extras, plus whatever the node subclass appended after it
-/// (K2Node_EditablePinBase user pins, K2Node_MacroInstance resolved type, ...), kept verbatim. Assets saved before
-/// FBlueprintsObjectVersion::EdGraphPinOptimized keep pins as separate objects; then <see cref="Pins"/> is null.
+/// FUserPinInfo, a K2Node_EditablePinBase user-defined pin (a function's parameters, a custom event's outputs, a
+/// tunnel's pins). The node rebuilds its pins from these on reconstruction, so they must agree with <see cref="Pin"/>s.
 /// </summary>
-public sealed record NodePins(IReadOnlyList<Pin?>? Pins, byte[] Trailing);
+public sealed record UserPin(Label Name, PinType Type, byte Direction, FString? Default);
+
+/// <summary>
+/// The pin array at the head of a graph node's serialized extras, plus what the node subclass appended after it.
+/// K2Node_EditablePinBase subclasses (function entry and result, events, tunnels, macro instances, composites) append
+/// their user pins; those are decoded into <see cref="User"/>, and anything else is kept verbatim in
+/// <see cref="Trailing"/>. Assets saved before FBlueprintsObjectVersion::EdGraphPinOptimized keep pins as separate
+/// objects; then <see cref="Pins"/> is null.
+/// </summary>
+public sealed record NodePins(IReadOnlyList<Pin?>? Pins, byte[] Trailing, IReadOnlyList<UserPin>? User = null);

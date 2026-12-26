@@ -352,7 +352,51 @@ public sealed class Apply
             return;
         }
         var list = tpins.Pins.ToList();
-        foreach (var pinName in members.Select(m => m[..m.LastIndexOf('.')]).Distinct())
+        var tfields = Diff.PinFields(target, te);
+        bool Conflicting(string name)
+        {
+            var clash = changes.Where(c => c.Member.StartsWith($"pin:{name}.")).FirstOrDefault(c =>
+                tfields.GetValueOrDefault(c.Member["pin:".Length..], "") is var now && now != c.Base && now != c.Mod);
+            if (clash is not null)
+            {
+                conflicts.Add($"{key}: pin {name} changed by both the mod and the new base; kept the new base's");
+            }
+            return clash is not null;
+        }
+        var user = tpins.User?.ToList();
+        foreach (var userName in members.Where(m => m.StartsWith(Diff.UserPrefix)).Select(m => m[Diff.UserPrefix.Length..m.LastIndexOf('.')]).Distinct())
+        {
+            if (user is null || dpins.User is null)
+            {
+                conflicts.Add($"{key}: user pin {userName} changed, but the node has no user pins in the new base");
+                continue;
+            }
+            if (Conflicting(Diff.UserPrefix + userName))
+            {
+                continue;
+            }
+            var du = dpins.User.FirstOrDefault(u => u.Name.Value == userName);
+            var at = user.FindIndex(u => u.Name.Value == userName);
+            if (du is null)
+            {
+                if (at >= 0)
+                {
+                    user.RemoveAt(at);
+                }
+                continue;
+            }
+            t.Translate(du);
+            if (at >= 0)
+            {
+                user[at] = du;
+            }
+            else
+            {
+                var before = dpins.User.TakeWhile(u => u != du).Select(u => u.Name.Value).LastOrDefault(n => user.Any(u => u.Name.Value == n));
+                user.Insert(before is null ? user.Count : user.FindIndex(u => u.Name.Value == before) + 1, du);
+            }
+        }
+        foreach (var pinName in members.Where(m => !m.StartsWith(Diff.UserPrefix)).Select(m => m[..m.LastIndexOf('.')]).Distinct())
         {
             static string PinKey(Pin p) => $"{p.Name}{(p.IsOutput ? ">" : "<")}";
             var dp = dpins.Pins.OfType<Pin>().FirstOrDefault(p => PinKey(p) == pinName);
@@ -392,6 +436,10 @@ public sealed class Apply
                 moved = moved with { Name = new Label(moved.Name.Name is null ? null : new FName(target.Asset, free), moved.Name.Legacy is null ? null : new FString(free)) };
                 at = -1;
             }
+            if (at >= 0 && Conflicting(pinName))
+            {
+                continue;
+            }
             if (at >= 0)
             {
                 var old = list[at]!;
@@ -403,7 +451,7 @@ public sealed class Apply
                 list.Insert(before is null ? list.Count : list.FindIndex(p => p is not null && PinKey(p) == before) + 1, moved);
             }
         }
-        te.Extras = PinCodec.Write(tpins with { Pins = list }, target.Asset, target.Versions);
+        te.Extras = PinCodec.Write(tpins with { Pins = list, User = user }, target.Asset, target.Versions);
     }
 
     /// <summary>

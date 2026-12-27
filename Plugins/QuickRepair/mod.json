@@ -1,12 +1,12 @@
 {
 	"displayName": "QuickRepair",
-	"version": "1.06",
-	"buildNumber": 11,
+	"version": "1.09",
+	"buildNumber": 12,
 	"description": "Adds quick repair button.  Button will be enabled if damage to selected 'mech consists of only armor/structure.  Activating button bypasses confirmation screen and immediately queues work order.",
 	"author": "John Cuyle",
 	"authorURL": "https://www.nexusmods.com/mechwarrior5mercenaries/mods/812",
 	"defaultLoadOrder": 0,
-	"gameVersion": "1.1.354",
+	"gameVersion": "1.16.405",
 	"manifest": [
 		"/Game/UI/FrontEnd/MechManagement/MechManagementScreen.uasset"
 	],

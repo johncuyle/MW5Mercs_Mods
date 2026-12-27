@@ -40,7 +40,7 @@ so that a vanilla quirk isn't logged as a mod bug.
 | I-1 | Package both mods from the editor (Package Mod). Install them into the game's `Mods` folder. | Each mod folder holds `mod.json` and a `.pak`. |
 | I-2 | Start the game. Open the mod list (MODS on the main menu). | Both mods are listed and enabled. The game version shown for each mod doesn't trigger an "outdated" warning. |
 | I-3 | Load an existing career save made without the mods. | Loads normally. No error dialog. |
-| I-4 | Check the log at `%LOCALAPPDATA%\MW5Mercs\Saved\Logs\MW5Mercs.log` for `QuickRepair`, `LoadSaveLoadout`, `MechlabWidget` and `MechManagementScreen`. | No load errors or Blueprint errors for either asset. |
+| I-4 | In the **editor**, open each overridden asset and check the log at `%LOCALAPPDATA%\MW5Mercs\Saved\Logs\MW5Mercs.log`. The game itself is a shipping build and writes no log. | No load errors or Blueprint errors for either asset. |
 
 ## 2. QuickRepair
 
@@ -96,9 +96,9 @@ On activation it:
 | ID | Setup | Steps | Expected |
 | --- | --- | --- | --- |
 | Q-20 | Mech with a destroyed location (arm or side torso) that held **nothing**: an empty arm. | Select it. | Undetermined: nothing is "destroyed equipment", so the button may enable. If it enables, press it and check that the location's structure is restored when the work order completes. Record what happens. |
-| Q-21 | Mech whose loadout has unsaved MechLab changes pending, if the game keeps them. | Return to BATTLEMECHS and press QUICK REPAIR. | Record whether the queued work order includes the pending changes. The mod repairs the *modified* loadout, so the changes may be included. |
+| Q-21 | — | Leave the MechLab with unsaved changes, then open BATTLEMECHS. | Leaving the MechLab discards pending changes, so QUICK REPAIR can't pick them up. Starting work queues them, which disables the button. |
 | Q-22 | Not enough C-Bills for the repair. | Press QUICK REPAIR. | No work order is queued and nothing crashes. Then open the MechLab on that mech: it shouldn't show a repaired loadout as pending changes. Record what it shows, and whether REVERT clears it. |
-| Q-23 | — | Press REPAIR so the work order dialog opens. Without confirming, press Space. | Per the graph, the dialog closes and **no** work order is queued. Confirm that, and that pressing QUICK REPAIR again then queues it. |
+| Q-23 | — | Press REPAIR so the work order dialog opens. Press Space, which is also the dialog's QUEUE key. | Record which button gets the key. Expected: the dialog queues one work order, as in vanilla. If QUICK REPAIR takes it instead, the graph closes the dialog and queues **nothing**. Either way, never two work orders. |
 | Q-24 | Two damaged mechs. | Quick repair the first, select the second, quick repair again. | Two separate work orders, each on the right mech. |
 | Q-25 | — | Quick repair a mech, then press REPAIR ALL. | REPAIR ALL ignores the mech already under repair, or the totals are right. No duplicate work order. |
 | Q-26 | — | Press REPAIR ALL, then select a mech it queued. | QUICK REPAIR disabled. |
@@ -214,26 +214,48 @@ that the stock features still work with the mod installed.
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| B-1 | In the MechLab, load a loadout on a damaged mech (L-35) and go back to BATTLEMECHS without START WORK. | Record QUICK REPAIR's state and what pressing it queues. It repairs the *modified* loadout (Q-21), so the loaded loadout may be queued too. |
+| B-1 | Load a loadout on a damaged mech (L-35) and go back to BATTLEMECHS without START WORK. | The pending loadout is discarded. QUICK REPAIR repairs the mech as it was. |
 | B-2 | Quick repair a mech, then open it in the MechLab. | SAVE LOADOUT disabled while under repair, if the game allows opening the MechLab then. LOAD LOADOUT doesn't break the queued work order. |
 | B-3 | Play a mission, take damage, return. Quick repair the lance. Load a saved loadout on one mech. | Full loop works end to end. |
 
 ## 5. Other mods
 
-| ID | Steps | Expected |
-| --- | --- | --- |
-| O-1 | With another mod that overrides `MechlabWidget` or `MechManagementScreen` enabled, check which mod wins by load order. | Only one override can apply per asset. Record which. This belongs on the Nexus page as a known incompatibility, not as a bug. |
+Nothing to test. A mod that overrides `MechlabWidget` or `MechManagementScreen` replaces the same whole widget, so
+combining it with these mods breaks one or the other. List that on the Nexus page as a known incompatibility.
 
 ## Open questions to settle during the run
 
-- Where the career MechLab makes the mod's two callouts visible (L-1).
 - What `bInCluster` means in practice (V-3, Q-12).
-- Whether `MechType` filtering is per variant or per chassis (L-30).
-- Whether QuickRepair includes pending MechLab changes in its work order (Q-21, B-1).
 - What happens to an empty destroyed location (Q-20), and to destroyed placeholders at START WORK (L-20).
 
 ## Results
 
+Run of 2026-12-26: game 1.16.405, LoadSaveLoadout 1.39, QuickRepair 1.09, keyboard and mouse.
+
 | ID | Result | Notes |
 | --- | --- | --- |
-| | | |
+| V-1 | NOTE | Damaged 'mech. Bar: Q REPAIR 'MECH, A REPAIR ALL, E LOADOUT, 1 PAINT 'MECH, 2 UPGRADES, 3 WEAPON GROUPS, Esc RETURN TO HANGAR. All enabled. Gamepad keys not recorded. |
+| V-2 | NOTE | REPAIR 'MECH disabled; everything else enabled. Empty slot not recorded. |
+| V-3 | NOTE | 'Mech already in a work order: REPAIR 'MECH, REPAIR ALL and LOADOUT all disabled. |
+| V-4 | NOTE | SDR-5D on the old save, conflict zone system (+25% cost, +35% time). 7 structure (LA) and 40 armor, front and rear: 22,240 + 5,560 penalty = 27,800 C-Bills, 5 days. The dialog's QUEUE key is Space. Also a ready fixture for Q-3. |
+| V-5 | NOTE | Space, Q and E aren't bound. Callout bar not recorded. |
+| V-6 | PASS | Saved and loaded. Saved 'mechs appear in a separate Saved tab in Instant Action. |
+| I-1 | PASS | Cooked and packed headless, not with Package Mod. LSL 1.39, QR 1.09. |
+| I-2 | PASS | |
+| I-3 | PASS | |
+| I-4 | PASS | No game log. The headless editor compiles of both ported assets had 0 errors and 0 warnings. |
+| Q-1 to Q-31 | PASS | All that could be run. Exceptions below. |
+| Q-6 | SKIP | No controller. See issue 2. |
+| Q-21 | SKIP | Can't happen: leaving the MechLab discards pending changes. |
+| L-1 | PASS | Bar order: START WORK, SAVE LOADOUT, LOAD LOADOUT, BACK. Undamaged: both enabled. Damaged: save disabled, load enabled. |
+| L-2 to L-11 | PASS | |
+| L-12 | NOTE | Saves the pending loadout, not the current one. You can build several loadouts, load one, then start work. |
+| L-13 | PASS | Prompts to overwrite, and overwrites. |
+| L-14 | PASS | Partial armor is the normal case. Empty hardpoints save and load. |
+| L-20, L-26, L-28 | PASS | |
+| L-30 to L-32 | PASS | |
+| L-34, L-35, L-37 | PASS | |
+| L-36 | SKIP | No controller. |
+| L-40 to L-46 | PASS | Those that could be checked. |
+| B-1, B-2 | PASS | |
+| B-3 | NOTE | Quick repair queues the work order, which disables LOADOUT, so the full loop isn't possible. Expected. |

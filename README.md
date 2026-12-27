@@ -7,7 +7,7 @@ Two UI mods for MechWarrior 5: Mercenaries, and the tooling that ports them to n
 | [QuickRepair](Plugins/QuickRepair) | Repairs a 'mech's armor and structure in one press. | [812](https://www.nexusmods.com/mechwarrior5mercenaries/mods/812) |
 | [LoadSaveLoadout](Plugins/LoadSaveLoadout) | Saves and loads 'mech loadouts in the career MechLab. | [817](https://www.nexusmods.com/mechwarrior5mercenaries/mods/817) |
 
-The current target is DLC9, *Ashes & Ascension* (editor game version 1.16.76).
+The current target is DLC9, *Ashes & Ascension* (game version 1.16.405, editor version 1.16.76).
 
 ## The mods
 
@@ -158,9 +158,10 @@ uv run sync.py dir "<editor>/MW5Mercs/Content" --title "DLC10 baseline" \
     --game-version <x.y.z> --project-version <x.y.z> --content DLC10 --gog-build <x.y.z>
 ```
 
-The editor writes the game version into `gameVersion` in a mod's `mod.json`. The project version is in
-`Config/DefaultGame.ini`. If the game's format changed, first run `modport verify <editor>/MW5Mercs/Content/UI` and
-fix any failures before porting. A new engine version would also need a UAssetAPI update.
+`--game-version` is the editor's version, which it writes into `gameVersion` in a mod's `mod.json`. The project
+version is in `Config/DefaultGame.ini`. If the game's format changed, first run `modport verify
+<editor>/MW5Mercs/Content/UI` and fix any failures before porting. A new engine version would also need a UAssetAPI
+update.
 
 ### 2. Port each override
 
@@ -220,7 +221,9 @@ with the other mod active.
 ### 5. Finish in the editor
 
 1. Open each asset, check the layout in the Designer, compile and save. The headless compile saves nothing.
-2. Package each mod and bump `version` and `buildNumber` in `mod.json`.
+2. Package each mod and bump `version` and `buildNumber` in `mod.json`. Then set `gameVersion` to the version of the
+   *game* you tested with (the main menu, or `gameVersion` in the game's `Mods/modlist.json`), not the editor's, which
+   the editor fills in. The game doesn't check it; it tells users what the mod was released for.
 3. Run the [test plan](docs/test-plan.md).
 4. Push the new commit in `Reference`, commit its new pin together with the overrides, then publish.
 

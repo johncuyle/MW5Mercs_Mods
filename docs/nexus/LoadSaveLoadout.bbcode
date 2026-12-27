@@ -1,0 +1,19 @@
+Updated for DLC9 (game version 1.16.405).  Tested with keyboard and mouse; not tested with a controller.
+
+Source, including the modified assets and the tool used to port them between game versions: [url=https://github.com/johncuyle/MW5Mercs_Mods]https://github.com/johncuyle/MW5Mercs_Mods[/url]
+
+Adds buttons to the Mechlab for campaign/career mode to save and load loadouts.  Other mods have added this functionality in the past but most of them appear to be broken with DLC4.
+
+This mod is not compatible with other mods that alter the mechlab loadout screen (YAML most notably, but it already has this functionality.)  
+
+Saving a loadout uses the same save system as Instant Action, and mechs saved during campaign will be available to load there.  Mech loadouts saved in Instant Action will be available during the campaign/career mode.  Saving a mech is only enabled for undamaged mechs.  The button will be disabled if the mech is damaged.  (If you are able to save a damaged mech, please report it as a bug.)  The save functionality works on the "working" loadout, so you can modify a mech in the mechlab and save the loadout without creating a work order and waiting for the work to complete.  It is possible to rapidly reconfigure and save a variety of versions this way if you're experimenting.  
+
+Loading a loadout uses a new UI screen that was built from a copy of the mech selection screen used elsewhere.  This should minimize conflicts with other mods.  When you load a loadout, existing weapons and equipment are stripped from the mech.  Inventory appears to be updating correctly to reflect the removed weapons.  Loading a loadout tries to load the exact tier of weapon stored as part of the loadout.  
+
+If that tier is not available, the loadout will create a destroyed instance of the expected tier of weapon in the slot instead.  The loadout can be modified after load, though, so you can replace the destroyed instance with whichever weapon you prefer. 
+
+In addition to saved loadouts, the default loadout for a variant is also always available for load, which makes this a nice way to reconstitute a stock mech pulled from cold storage.
+
+This mod does not save, load, or otherwise manipulate traits/quirks/upgrades.
+
+Now with correct cosmetic update on loadout load and gamepad bindings.

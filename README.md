@@ -45,6 +45,8 @@ decides which wins.
 | `Plugins/<mod>/ModOverride/` | Modified copies of vanilla assets, at their `/Game` paths. |
 | `Plugins/<mod>/Content/` | Assets that belong to the mod. |
 | `Tools/ModPort/` | C# tool that moves a mod's edits onto a new version of a vanilla asset. |
+| `Tools/NexusPublish/` | Python script that publishes releases to Nexus Mods. |
+| `docs/nexus/` | Nexus page descriptions, in BBCode. |
 | `docs/test-plan.md` | [In-game test plan](docs/test-plan.md). |
 | `Reference/` | Private submodule of vanilla assets. See below. |
 
@@ -225,7 +227,27 @@ with the other mod active.
    *game* you tested with (the main menu, or `gameVersion` in the game's `Mods/modlist.json`), not the editor's, which
    the editor fills in. The game doesn't check it; it tells users what the mod was released for.
 3. Run the [test plan](docs/test-plan.md).
-4. Push the new commit in `Reference`, commit its new pin together with the overrides, then publish.
+4. Push the new commit in `Reference`, commit its new pin together with the overrides, then [publish](#publishing-to-nexus-mods).
+
+## Publishing to Nexus Mods
+
+[publish.py](Tools/NexusPublish/publish.py) uploads a new file version, adds its changelog entry and updates the page
+description, through the [Nexus Mods v3 API](https://api.nexusmods.com/openapi.yaml). It needs Python 3.10 or later
+and no other packages.
+
+1. Create a personal API key in your Nexus account settings and set it as `NEXUSMODS_API_KEY`.
+2. Zip each installed mod as `<mod>-<version>.zip`, containing `<mod>/mod.json`, `<mod>/Paks/<mod>.pak` and
+   `<mod>/Resources/Icon128.png`. The script looks in `../<repository folder>.release/`, or in `--release-dir`.
+3. Edit `docs/nexus/<mod>.bbcode`. If the page was edited on the website, run `publish.py pull` first.
+4. Preview, then publish:
+
+   ```sh
+   python Tools/NexusPublish/publish.py publish --note "Updated for DLC10 (game x.y.z)."
+   python Tools/NexusPublish/publish.py publish --note "Updated for DLC10 (game x.y.z)." --apply
+   ```
+
+The version and the Nexus page come from `version` and `authorURL` in `mod.json`. Add mod names after `publish` to
+limit the run. A run can be repeated: a version that is already published is not uploaded again.
 
 ## License
 

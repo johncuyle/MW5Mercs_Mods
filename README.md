@@ -223,3 +223,11 @@ with the other mod active.
 2. Package each mod and bump `version` and `buildNumber` in `mod.json`.
 3. Run the [test plan](docs/test-plan.md).
 4. Push the new commit in `Reference`, commit its new pin together with the overrides, then publish.
+
+## License
+
+The code and documentation are under the [MIT License](LICENSE).
+
+The MIT License doesn't cover the assets under `Plugins/*/ModOverride/`, or other content taken from the game. Those
+are modified Licensed Materials of Piranha Games and stay under the MW5 Mod Editor EULA, which allows distributing
+them only free of charge and for use with the game. `Tools/ModPort/extern/UAssetAPI` has its own license.

@@ -6,13 +6,15 @@ return args switch
     ["diff", var b, var m] => DiffCommand(b, m),
     ["port", var b, var m, var n, var o] => PortCommand(b, m, n, o),
     ["keys", var a] => KeysCommand(a),
+    ["dump", var a] => DumpCommand(a, null),
+    ["dump", var a, var o] => DumpCommand(a, o),
     ["retarget", var i, var o, .. var moves] when moves.Length > 0 => RetargetCommand(i, o, moves),
     _ => Usage(),
 };
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: modport verify <file-or-dir>... | diff <base> <mod> | port <base> <mod> <newbase> <out> | retarget <in> <out> <widget>=<panel>[@<after>]...");
+    Console.Error.WriteLine("usage: modport verify <file-or-dir>... | diff <base> <mod> | dump <asset> [<out.json>] | keys <asset> | port <base> <mod> <newbase> <out> | retarget <in> <out> <widget>=<panel>[@<after>]...");
     return 2;
 }
 
@@ -119,6 +121,20 @@ static int PortCommand(string basePath, string modPath, string newBasePath, stri
     target.Asset.Write(outPath);
     Console.WriteLine($"wrote {outPath}: {r.Conflicts.Count} conflicts, {r.Problems.Count} to review");
     return r.Conflicts.Count + r.Problems.Count == 0 ? 0 : 1;
+}
+
+static int DumpCommand(string path, string? outPath)
+{
+    var json = Dump.Asset(Load(path));
+    if (outPath is null)
+    {
+        Console.WriteLine(json);
+    }
+    else
+    {
+        File.WriteAllText(outPath, json);
+    }
+    return 0;
 }
 
 static int KeysCommand(string path)

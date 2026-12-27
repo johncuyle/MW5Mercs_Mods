@@ -1,5 +1,7 @@
 using System.Reflection;
+using ModPort.EdGraph;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 using UAssetAPI;
 using UAssetAPI.PropertyTypes.Objects;
@@ -16,6 +18,31 @@ namespace ModPort;
 public static class Dump
 {
     public static string Of(Model model, object? value) => JsonConvert.SerializeObject(value, Settings(model));
+
+    /// <summary>
+    /// A readable JSON listing of an asset's editable objects (see <see cref="Model"/>), with graph pins decoded. It is
+    /// for reading and text diffing only: nothing reads it back. It holds the asset's content, so a dump of a vanilla
+    /// asset is as restricted as the asset itself.
+    /// </summary>
+    public static string Asset(Model model)
+    {
+        var objects = model.Objects.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv =>
+        {
+            var (key, e) = (kv.Key, kv.Value);
+            var node = Nodes.IsNode(e) && e.Extras is { Length: > 0 } ? PinCodec.Read(e.Extras, model.Asset, model.Versions) : null;
+            return JToken.Parse(Of(model, new
+            {
+                Key = key,
+                Class = e.GetExportClassType()?.ToString(),
+                Name = e.ObjectName.ToString(),
+                Outer = model.Ref(e.OuterIndex),
+                Properties = e.Data,
+                node?.Pins,
+                UserPins = node?.User,
+            }));
+        });
+        return new JArray(objects).ToString(Formatting.Indented);
+    }
 
     private static JsonSerializerSettings Settings(Model model) => new()
     {
@@ -73,7 +100,7 @@ public static class Dump
         public override void WriteJson(JsonWriter writer, RawStructPropertyData? value, JsonSerializer serializer)
         {
             object? decoded = value?.StructType?.ToString() == "EdGraphPinType" && value.Value is { } raw
-                ? EdGraph.PinCodec.ReadPinType(raw, model.Asset, model.Versions)
+                ? PinCodec.ReadPinType(raw, model.Asset, model.Versions)
                 : value?.Value;
             serializer.Serialize(writer, new { Name = value?.Name, Type = value?.StructType, Value = decoded });
         }

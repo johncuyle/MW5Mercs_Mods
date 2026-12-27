@@ -45,7 +45,6 @@ decides which wins.
 | `Plugins/<mod>/ModOverride/` | Modified copies of vanilla assets, at their `/Game` paths. |
 | `Plugins/<mod>/Content/` | Assets that belong to the mod. |
 | `Tools/ModPort/` | C# tool that moves a mod's edits onto a new version of a vanilla asset. |
-| `Tools/uasset_diff/` | Earlier Python tool that only reports the differences. |
 | `docs/test-plan.md` | [In-game test plan](docs/test-plan.md). |
 
 ## Why porting is needed
@@ -119,6 +118,23 @@ MODPORT_CORPUS=<ref>/Content dotnet test --solution Tools/ModPort/ModPort.slnx -
 | `port <base> <mod> <newbase> <out>` | Merges the mod's edits into the new base. |
 | `retarget <in> <out> <widget>=<panel>[@<after>]...` | Moves widgets to another panel, optionally after a given sibling. |
 | `keys <asset>` | Lists each export and the key it's matched by. |
+| `dump <asset> [<out.json>]` | Writes the asset's editable objects, with graph pins decoded, as JSON to read or text diff. |
+
+A dump holds the asset's content. Don't commit dumps of vanilla assets to a public repository.
+`Model`-based commands (`diff`, `port`, `dump`) reject an asset whose graphs reuse a `NodeGuid`, which a few vanilla
+widgets do (`MechToolTip`, for one).
+
+## Third-party tools
+
+| Tool | Used by | Why | How it's obtained |
+| --- | --- | --- | --- |
+| [UAssetAPI](https://github.com/atenfyr/UAssetAPI) (MIT) | ModPort | Reads and writes `.uasset` files. | Submodule, pinned. |
+| [Newtonsoft.Json](https://www.newtonsoft.com/json) | ModPort, UAssetAPI | Compares and dumps values as JSON. | NuGet. |
+| [ZstdSharp](https://github.com/oleg-st/ZstdSharp) | UAssetAPI | Compression. | NuGet. |
+| [xUnit](https://xunit.net) | ModPort tests | Test runner. | NuGet. |
+| MW5 Mod Editor (UE 4.26) | Everything | Compiles, saves and packages the mods. | Epic Games Launcher. |
+
+The reference repository's sync tool uses [uv](https://docs.astral.sh/uv/) and GitPython, and stores assets with Git LFS.
 
 ## Porting to a new version (for example, DLC10)
 

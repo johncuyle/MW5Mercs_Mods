@@ -46,6 +46,7 @@ decides which wins.
 | `Plugins/<mod>/Content/` | Assets that belong to the mod. |
 | `Tools/ModPort/` | C# tool that moves a mod's edits onto a new version of a vanilla asset. |
 | `docs/test-plan.md` | [In-game test plan](docs/test-plan.md). |
+| `Reference/` | Private submodule of vanilla assets. See below. |
 
 ## Why porting is needed
 
@@ -70,9 +71,13 @@ and can't be redistributed, so they aren't in this repository.
 
 ### The private reference repository
 
-The maintainer keeps them in `MW5Mercs_Reference`, a private repository. **Other people can't fetch it.** It is
-meant to be a submodule here so that each commit of the mods pins the vanilla assets they were built against. It
-isn't wired in yet; until then, clone it next to this repository.
+The maintainer keeps them in `MW5Mercs_Reference`, a private repository mounted here as the `Reference/` submodule,
+so that each commit of the mods pins the vanilla assets they were built against. **Other people can't fetch it.** It
+is marked `update = none`, so ordinary clones and `git submodule update --init` skip it. With access:
+
+```sh
+git submodule update --init --checkout Reference
+```
 
 It holds:
 
@@ -85,9 +90,9 @@ To compare a vanilla asset across versions, extract both and diff them. `--filte
 the LFS pointer:
 
 ```sh
-git -C <ref> log --format='%h %s'
-git -C <ref> cat-file --filters <old>:Content/<path>.uasset > old.uasset
-git -C <ref> cat-file --filters <new>:Content/<path>.uasset > new.uasset
+git -C Reference log --format='%h %s'
+git -C Reference cat-file --filters <old>:Content/<path>.uasset > old.uasset
+git -C Reference cat-file --filters <new>:Content/<path>.uasset > new.uasset
 dotnet run --project Tools/ModPort/src/ModPort.Cli -c Release -- diff old.uasset new.uasset
 ```
 
@@ -108,7 +113,7 @@ dotnet build Tools/ModPort/ModPort.slnx -c Release
 The round-trip tests need real assets, and skip without them:
 
 ```sh
-MODPORT_CORPUS=<ref>/Content dotnet test --solution Tools/ModPort/ModPort.slnx -c Release
+MODPORT_CORPUS="$PWD/Reference/Content" dotnet test --solution Tools/ModPort/ModPort.slnx -c Release
 ```
 
 | Command | Purpose |
@@ -147,7 +152,8 @@ Check that the last baseline matches the version the current overrides were buil
 update the editor through its launcher, and record the new vanilla assets:
 
 ```sh
-cd <ref>/tools/sync
+git -C Reference switch main    # a submodule checkout starts detached
+cd Reference/tools/sync
 uv run sync.py dir "<editor>/MW5Mercs/Content" --title "DLC10 baseline" \
     --game-version <x.y.z> --project-version <x.y.z> --content DLC10 --gog-build <x.y.z>
 ```
@@ -166,7 +172,7 @@ For each row, extract the previous baseline, then merge:
 | LoadSaveLoadout | `UI/FrontEnd/Mechlab/MechlabWidget.uasset` |
 
 ```sh
-git -C <ref> cat-file --filters <dlc9-commit>:Content/<asset> > base.uasset
+git -C Reference cat-file --filters <dlc9-commit>:Content/<asset> > base.uasset
 modport port base.uasset Plugins/<mod>/ModOverride/<asset> <editor>/MW5Mercs/Content/<asset> ported.uasset
 ```
 
@@ -216,4 +222,4 @@ with the other mod active.
 1. Open each asset, check the layout in the Designer, compile and save. The headless compile saves nothing.
 2. Package each mod and bump `version` and `buildNumber` in `mod.json`.
 3. Run the [test plan](docs/test-plan.md).
-4. Commit the overrides together with the reference repository's new commit, then publish.
+4. Push the new commit in `Reference`, commit its new pin together with the overrides, then publish.
